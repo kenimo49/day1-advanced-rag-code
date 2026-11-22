@@ -1,6 +1,6 @@
 """最小のRAG デモ（テスト撮影用サンプル）
 
-公開を想定したダミーのAPIドキュメント3件に対して、
+docs_source/ にある、公開を想定したダミーのAPIドキュメント3件に対して、
 質問 → 検索 → 出典つき回答、という最小構成を実装する。
 
 検索は文字2-gramの一致数によるスコアリングのみ（埋め込みモデルは未使用）。
@@ -10,6 +10,9 @@
 
 import re
 from dataclasses import dataclass
+from pathlib import Path
+
+DOCS_DIR = Path(__file__).parent / "docs_source"
 
 
 @dataclass
@@ -19,29 +22,17 @@ class Document:
     text: str
 
 
-DOCS = [
-    Document(
-        "doc1",
-        "認証方式",
-        "APIを利用するには、まずAPIキーを取得し、リクエストヘッダのAuthorizationに"
-        "Bearerトークンとして付与する。トークンは発行から90日間有効で、"
-        "期限が切れると401エラーが返る。",
-    ),
-    Document(
-        "doc2",
-        "レート制限",
-        "1つのAPIキーあたり、1分間に60回までリクエストを送信できる。"
-        "制限を超えると429エラーが返り、レスポンスヘッダのRetry-Afterに"
-        "待機すべき秒数が入る。",
-    ),
-    Document(
-        "doc3",
-        "エラーコード一覧",
-        "400は不正なリクエスト、401は認証エラー、404は対象が存在しない、"
-        "429はレート制限超過、500はサーバー内部エラーを示す。"
-        "クライアント側で再試行すべきなのは429と500のみである。",
-    ),
-]
+def load_docs() -> list[Document]:
+    docs = []
+    for path in sorted(DOCS_DIR.glob("*.md")):
+        content = path.read_text(encoding="utf-8").strip()
+        title_line, _, body = content.partition("\n")
+        title = title_line.lstrip("#").strip()
+        docs.append(Document(doc_id=path.stem, title=title, text=body.strip()))
+    return docs
+
+
+DOCS = load_docs()
 
 
 def char_ngrams(text: str, n: int = 2) -> set[str]:
