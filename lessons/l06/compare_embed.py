@@ -4,6 +4,11 @@
 `pip install sentence-transformers` と動く huggingface-hub の版が要るので、別の venv で
 `cache/` に計算済みの埋め込みを作っておき、収録ではそれを読む運用にしてよい。
 
+注意(2026-12-07確認): ローカルモデルの結果は sentence-transformers・huggingface-hub の
+バージョンに左右される。同じ手順でも時期によって数値が変わりうるので、「評判でなく自分の
+評価セットで選ぶ」という結論の実例として、手元で測り直した数字を使うこと(README記載の値を
+鵜呑みにしない)。
+
 使い方: python3 lessons/l06/compare_embed.py [--scale S|L|both] [--models small,large,ruri]
 """
 import sys
@@ -69,7 +74,8 @@ def main():
     rows = {}
     for scale in scales:
         docs = docs_for(scale)
-        questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test") if qa.get("evidence")]
+        questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test")
+                     if qa.get("evidence") and qa.get("qtype") != "unanswerable"]
         print(f"# 規模{scale}: 文書{len(docs)}件、根拠のある質問{len(questions)}件", file=sys.stderr)
         for name in names:
             r = measure(docs, MODELS[name], questions, tag=f"l06-{scale}-{name}")
