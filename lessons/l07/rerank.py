@@ -62,7 +62,8 @@ def main():
         chunks = [c for d in docs for c in struct(d, 800)]
         index = VectorIndex(chunks, Embedder(LARGE), tag=f"l07rr-{scale}-build")
         bm25 = BM25Index(chunks)
-        questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test") if qa.get("evidence")]
+        questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test")
+                     if qa.get("evidence") and qa.get("qtype") != "unanswerable"]
         print(f"# 規模{scale}: チャンク{len(chunks)}件、質問{len(questions)}件", file=sys.stderr)
 
         before = measure(index, bm25, questions, reranker=None, tag=f"l07rr-{scale}-before")

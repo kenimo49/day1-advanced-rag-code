@@ -66,7 +66,8 @@ def main():
     results = {}
     for scale in scales:
         docs = docs_for(scale)
-        questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test") if qa.get("evidence")]
+        questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test")
+                     if qa.get("evidence") and qa.get("qtype") != "unanswerable"]
         print(f"# 規模{scale}: 文書{len(docs)}件、根拠のある質問{len(questions)}件", file=sys.stderr)
         for label, fn, size in CONFIGS:
             r = measure(docs, fn, size, questions, tag=f"l05-{scale}-{label}")

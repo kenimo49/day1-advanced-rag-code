@@ -83,7 +83,8 @@ def main():
             chunks += struct(d, 800)
         index = VectorIndex(chunks, Embedder(LARGE), tag=f"l07-{scale}-build")
         bm25 = BM25Index(chunks)
-        questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test") if qa.get("evidence")]
+        questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test")
+                     if qa.get("evidence") and qa.get("qtype") != "unanswerable"]
         print(f"# 規模{scale}: チャンク{len(chunks)}件、質問{len(questions)}件", file=sys.stderr)
         for mode, use_alias in [("vector", False), ("vector", True), ("hybrid", False), ("hybrid", True)]:
             name = mode + ("+alias" if use_alias else "")
