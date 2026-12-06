@@ -68,11 +68,14 @@ def _log(model, tag, tin, tout, sec, cached):
     return rec
 
 
-def chat(messages, model="gpt-5.4-mini", tag=""):
-    """messages を投げて本文を返す(キャッシュ済みなら呼ばない)。"""
+def chat(messages, model="gpt-5.4-mini", tag="", json_schema=None):
+    """messages を投げて本文を返す(キャッシュ済みなら呼ばない)。json_schema を渡すと構造化出力にする。"""
     params = {"model": model, "messages": messages}
     if model.startswith("gpt-5"):
         params["reasoning_effort"] = "none"
+    if json_schema:
+        params["response_format"] = {"type": "json_schema",
+                                     "json_schema": {"name": "out", "schema": json_schema, "strict": True}}
     key = hashlib.sha256(json.dumps(params, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     hit = _get(key)
     if hit:
@@ -92,6 +95,10 @@ def chat(messages, model="gpt-5.4-mini", tag=""):
     _put(key, {"text": text, "in": r.usage.prompt_tokens, "out": r.usage.completion_tokens})
     _log(model, tag, r.usage.prompt_tokens, r.usage.completion_tokens, sec, False)
     return text
+
+
+def chat_json(messages, schema, **kw):
+    return json.loads(chat(messages, json_schema=schema, **kw))
 
 
 def embed(texts, model="text-embedding-3-small", tag=""):

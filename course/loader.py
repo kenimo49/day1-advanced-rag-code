@@ -93,6 +93,25 @@ def load_docs(files_dir, doc_ids=None):
     return docs
 
 
+def load_questions(queries_dir, split="dev"):
+    """`setup/fetch_fernlight.py` が取得した queries/<split>.parquet を読み込む。
+
+    Hugging Face の BEIR 形式 (answer_keys・stale_keys・evidence が列になっている) を、
+    講座で使う形 ({"qa_id", "question", ..., "answer": {"keys", "stale"}, "evidence"}) に変える。
+    """
+    import pyarrow.parquet as pq
+    rows = pq.read_table(Path(queries_dir) / f"{split}.parquet").to_pylist()
+    out = []
+    for r in rows:
+        answer = {"text": r["answer_text"]}
+        if r["answer_keys"]:
+            answer["keys"] = r["answer_keys"]
+            answer["stale"] = r["stale_keys"]
+        out.append({"qa_id": r["id"], "question": r["question"], "asker": r["asker"], "asker_profile": r["asker_profile"],
+                   "as_of": r["as_of"], "qtype": r["qtype"], "dirt": r["dirt"], "answer": answer, "evidence": r["evidence"]})
+    return out
+
+
 if __name__ == "__main__":
     import sys
     files_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "data/files/dirty")

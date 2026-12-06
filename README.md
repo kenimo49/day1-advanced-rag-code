@@ -18,8 +18,13 @@ cache/      計算済みの埋め込み・rerank の結果 (配布物。手元�
 ## 環境構築
 
 - Python 3.11 以上
-- `pip install -r requirements.txt` (準備中)
+- システムの `pdftotext` (poppler-utils) が必要 (`course/loader.py` の PDF 取り込みで使う)。
+  Ubuntu/WSL: `sudo apt install poppler-utils`、Mac: `brew install poppler`
+- `pip install -r requirements.txt`
 - データ取得: `python3 setup/fetch_fernlight.py` (`data/` 以下に保存、数十MB・数分)
+- 講06・講07の一部(ローカル埋め込み ruri-v3-310m・rerank)は `sentence-transformers` が要る。
+  通常の venv に入れた `huggingface_hub` (2系)と衝突することがあるので、別の venv を用意するか、
+  `cache/` に配布された計算済みの値を読む運用にする
 
 ## API キー
 

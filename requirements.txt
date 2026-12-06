@@ -1,0 +1,15 @@
+# 必須 (l02〜l09の基本動作)
+python-docx>=1.2
+openpyxl>=3.1
+beautifulsoup4>=4.15
+pyarrow>=25
+huggingface_hub>=0.25
+openai>=2.0
+numpy>=2.0
+fugashi>=1.3
+unidic-lite>=1.0.8
+
+# 講06・講07の一部(ローカル埋め込み・rerank)に必須。huggingface_hub を 1.x 台に固定しないと
+# sentence-transformers 側の import で huggingface_hub>=2 と衝突することがある。別の venv を推奨
+# sentence-transformers>=3
+# huggingface_hub<2
