@@ -75,7 +75,9 @@ def hybrid_search(index, bm25, q, k=10, tag="l08"):
     return [c for c, _ in rrf(*rankings, top=k)]
 
 
-def measure(index, bm25, questions, method, k=10, tag="l08"):
+def measure(index, bm25, questions, method, k=10, tag="l08", reranker=None):
+    texts_by_id = {c["id"]: c["text"] for c in index.chunks}
+
     def rank(qa):
         if method == "hybrid":
             ids = hybrid_search(index, bm25, qa["question"], k, tag)
@@ -87,9 +89,11 @@ def measure(index, bm25, questions, method, k=10, tag="l08"):
         else:
             fn = {"rewrite": rewrite, "rewrite2": rewrite2, "hyde": hyde}[method]
             ids = hybrid_search(index, bm25, fn(qa["question"]), k, tag)
-        return [norm(index.by_id(cid)["text"]) for cid in ids]
+        if reranker:
+            ids = [c for c, _ in reranker.rerank(qa["question"], [(c, 0) for c in ids], texts_by_id, top=k)]
+        return [norm(texts_by_id[cid]) for cid in ids]
 
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(1 if reranker else 8) as ex:
         ranked = list(ex.map(rank, questions))
     firsts = [first_hit(qa["evidence"], texts) for qa, texts in zip(questions, ranked)]
     n = len(firsts)
@@ -100,6 +104,14 @@ def main():
     scale_arg = sys.argv[sys.argv.index("--scale") + 1] if "--scale" in sys.argv else "both"
     scales = ["S", "L"] if scale_arg == "both" else [scale_arg]
     sample = int(sys.argv[sys.argv.index("--sample") + 1]) if "--sample" in sys.argv else None
+    with_rerank = "--rerank" in sys.argv
+    reranker = None
+    if with_rerank:
+        from course.search import Reranker
+        reranker = Reranker()
+
+    methods = ["hybrid", "rewrite", "rewrite2", "hyde", "decompose", "persona"]
+    rerank_methods = ["hybrid", "rewrite2", "decompose"]  # rerank のあとの伸びしろを見る3つ
 
     rows = {}
     for scale in scales:
@@ -113,13 +125,20 @@ def main():
         if sample:
             questions = questions[:sample]
         print(f"# 規模{scale}: チャンク{len(chunks)}件、質問{len(questions)}件", file=sys.stderr)
-        for method in ["hybrid", "rewrite", "rewrite2", "hyde", "decompose", "persona"]:
+        for method in methods:
             r = measure(index, bm25, questions, method, tag=f"l08-{scale}-{method}")
             rows[(scale, method)] = r
             print(f"  {method}: hit1={r['hit1']:.3f} hit5={r['hit5']:.3f}", file=sys.stderr)
+        if with_rerank:
+            for method in rerank_methods:
+                r = measure(index, bm25, questions, method, tag=f"l08-{scale}-{method}-rr", reranker=reranker)
+                rows[(scale, method + "+rerank")] = r
+                print(f"  {method}+rerank: hit1={r['hit1']:.3f} hit5={r['hit5']:.3f}", file=sys.stderr)
+            reranker.save()
 
+    all_methods = methods + ([m + "+rerank" for m in rerank_methods] if with_rerank else [])
     print("| 方法 | " + " | ".join(f"{s} 上位1件 | {s} 上位5件" for s in scales) + " |")
-    for method in ["hybrid", "rewrite", "rewrite2", "hyde", "decompose", "persona"]:
+    for method in all_methods:
         row = [method]
         for s in scales:
             r = rows[(s, method)]
