@@ -38,3 +38,8 @@ cache/      計算済みの埋め込み・rerank の結果 (配布物。手元�
 
 - 全講を1回ずつ回したときの API 料金: 計測中 (講01で案内)
 - 自分の文書で試す場合は、文書の量と質問数に応じて増える。小さく試してから広げる
+
+## 自社の文書で試す
+
+Fernlight の見本文書を自社の文書に入れ替えて試す手順は
+[docs/replace-with-your-own-docs.md](docs/replace-with-your-own-docs.md) を参照。
