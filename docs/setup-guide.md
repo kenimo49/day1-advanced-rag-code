@@ -23,8 +23,8 @@ PDFからテキストを取り出す `course/loader.py` が使う。
 ## 3. このリポジトリを取得する
 
 ```bash
-git clone <配布リポジトリのURL>
-cd <フォルダ名>
+git clone https://github.com/kenimo49/day1-advanced-rag-code.git
+cd day1-advanced-rag-code
 ```
 
 ## 4. Python の仮想環境とパッケージ

@@ -6,8 +6,6 @@
 4 順位     : 上位30件には来るが、上位k件に入らない
 5 コンテキスト: 上位k件に入ったが、文字数の上限でコンテキストから落ちた
 6 LLM      : コンテキストに根拠があるのに答えを間違えた
-
-(← ragkit/diagnose.py, s15/diagnose.py)
 """
 from .score import norm
 
