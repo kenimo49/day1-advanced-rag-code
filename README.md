@@ -12,8 +12,9 @@ lessons/    各講で叩く短いスクリプト (l01〜l25)
 cache/      計算済みの埋め込み・rerank の結果 (配布物。手元で計算し直さなくてよい)
 ```
 
-講ごとに `git tag lesson-XX` を打ってあるので、途中からでも `git checkout lesson-05` でその講の
-終わりの状態に戻れる。
+1講ごとではなく、実装のまとまりごとに `git tag lesson-XX` を打ってある
+(`lesson-09`・`lesson-15`・`lesson-16`・`lesson-18`・`lesson-21`・`lesson-23`・`lesson-25`)。
+途中からでも `git checkout lesson-18` のように該当するタグまで戻れる。
 
 ## 環境構築
 
