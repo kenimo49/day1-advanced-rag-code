@@ -1,0 +1,4 @@
+# Fernlight-RAG-Bench-ja の取得物 (setup/fetch_fernlight.py で再現できる)
+data/
+# 計算済みの埋め込み・索引・LLMキャッシュ・費用ログ (配布時は別途 cache/ に用意して同梱する)
+cache/

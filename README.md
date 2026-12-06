@@ -1,0 +1,33 @@
+# Day1「Advanced RAG実践」配布コード
+
+架空企業ファーンライト株式会社の社内文書 (Fernlight-RAG-Bench-ja v0.2.0) を題材に、
+RAG・ナレッジグラフ・GraphRAG を自分の手で動かして測る講座のコード。
+
+## 構成
+
+```
+setup/      データの取得 (Hugging Face、タグ v0.2.0 固定)、Neo4j の docker compose
+course/     講をまたいで育てる部品 (loader.py・chunk.py・search.py など)
+lessons/    各講で叩く短いスクリプト (l01〜l25)
+cache/      計算済みの埋め込み・rerank の結果 (配布物。手元で計算し直さなくてよい)
+```
+
+講ごとに `git tag lesson-XX` を打ってあるので、途中からでも `git checkout lesson-05` でその講の
+終わりの状態に戻れる。
+
+## 環境構築
+
+- Python 3.11 以上
+- `pip install -r requirements.txt` (準備中)
+- データ取得: `python3 setup/fetch_fernlight.py` (`data/` 以下に保存、数十MB・数分)
+
+## API キー
+
+- `OPENAI_API_KEY` (講02〜9講以降の回答生成・埋め込み) を環境変数か `.env` に設定する
+- 手に入れ方: platform.openai.com でアカウントを作り、API keys から発行。support.openai.com の請求設定で
+  予算の上限(auto recharge オフ推奨)を決めておくと安心
+
+## 費用の目安
+
+- 全講を1回ずつ回したときの API 料金: 計測中 (講01で案内)
+- 自分の文書で試す場合は、文書の量と質問数に応じて増える。小さく試してから広げる
