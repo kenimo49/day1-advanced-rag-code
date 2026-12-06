@@ -9,7 +9,7 @@ import threading
 import time
 from pathlib import Path
 
-from openai import OpenAI
+from openai import BadRequestError, OpenAI
 
 # USD / 100万トークン。OpenAI の公表価格は時々変わるので、使う前に自分の請求ページで確かめること
 PRICES = {
@@ -86,6 +86,8 @@ def chat(messages, model="gpt-5.4-mini", tag="", json_schema=None):
         try:
             r = client().chat.completions.create(**params, timeout=120)
             break
+        except BadRequestError:
+            raise  # 入力が長すぎる等、やり直しても変わらない失敗はすぐに上げる(講18)
         except Exception:
             if attempt == 4:
                 raise

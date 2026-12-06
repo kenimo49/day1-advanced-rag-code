@@ -31,6 +31,15 @@ def gold_triples(nodes, edges):
     return {(gold_key(e["src"], nodes), e["rel"], gold_key(e["dst"], nodes)) for e in edges}
 
 
+def gold_as_graphrag_triples(nodes, edges):
+    """正解の関係表を `course.graphrag.build_graph()` に渡せる形(subject/objectが名前の文字列)にする
+    (講17・18で、自分で抜き出す前の「抜き出しが完全な場合」のグラフとして使う)。
+    """
+    return [{"subject": nodes[e["src"]]["name"], "subject_type": nodes[e["src"]]["kind"], "relation": e["rel"],
+             "object": nodes[e["dst"]]["name"], "object_type": nodes[e["dst"]]["kind"], "evidence": ""}
+            for e in edges]
+
+
 def _node_chunks(node, chunks_by_doc, max_chunks=3):
     """ノードの出どころのチャンク id を探す(文書なら先頭2件、条・表なら本文にラベルを含むもの)。
 
