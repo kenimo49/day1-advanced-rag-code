@@ -100,7 +100,7 @@ GRAPH_ANSWER_SYS = (
 )
 
 
-def answer_with_graph(question, lines, chunks, model="gpt-5.4-mini", tag="graph-answer", limit_chars=6000):
+def answer_with_graph(question, lines, chunks, model="gpt-5.4-mini", tag="graph-answer", limit_chars=6000, seed_key=""):
     """検索結果(chunks)と、local_searchで集めた関係の行(lines)を一緒に渡して答える(講17)。
     グラフだけで答えさせず、ベクトル検索の結果と組み合わせて使う。
     """
@@ -108,7 +108,7 @@ def answer_with_graph(question, lines, chunks, model="gpt-5.4-mini", tag="graph-
     rel = "\n".join(lines[:40]) or "(なし)"
     msg = f"【関係】\n{rel}\n\n【資料】\n{ctx}\n\n【質問】\n{question}"
     text = llm.chat([{"role": "system", "content": GRAPH_ANSWER_SYS}, {"role": "user", "content": msg}],
-                    model=model, tag=tag)
+                    model=model, tag=tag, seed_key=seed_key)
     return {"answer": text, "context_ids": used}
 
 

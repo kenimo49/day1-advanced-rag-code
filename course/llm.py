@@ -68,15 +68,20 @@ def _log(model, tag, tin, tout, sec, cached):
     return rec
 
 
-def chat(messages, model="gpt-5.4-mini", tag="", json_schema=None):
-    """messages を投げて本文を返す(キャッシュ済みなら呼ばない)。json_schema を渡すと構造化出力にする。"""
+def chat(messages, model="gpt-5.4-mini", tag="", json_schema=None, seed_key=""):
+    """messages を投げて本文を返す(キャッシュ済みなら呼ばない)。json_schema を渡すと構造化出力にする。
+
+    seed_key はキャッシュキーだけに混ぜる文字列(APIへは渡さない)。同じ質問を2回目も実際に
+    呼び直したいとき(講21: 1問ごとの勝ち負けが回で入れ替わることを見せる)に、"run2" などの
+    別の値を渡す。
+    """
     params = {"model": model, "messages": messages}
     if model.startswith("gpt-5"):
         params["reasoning_effort"] = "none"
     if json_schema:
         params["response_format"] = {"type": "json_schema",
                                      "json_schema": {"name": "out", "schema": json_schema, "strict": True}}
-    key = hashlib.sha256(json.dumps(params, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    key = hashlib.sha256((json.dumps(params, ensure_ascii=False, sort_keys=True) + seed_key).encode()).hexdigest()
     hit = _get(key)
     if hit:
         _log(model, tag, hit["in"], hit["out"], 0, True)

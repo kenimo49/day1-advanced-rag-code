@@ -20,7 +20,7 @@ def build_context(chunks, limit_chars=6000):
     return "\n\n".join(parts), used
 
 
-def answer(question, chunks=None, model="gpt-5.4-mini", tag="answer", asker_profile=None, as_of=None):
+def answer(question, chunks=None, model="gpt-5.4-mini", tag="answer", asker_profile=None, as_of=None, seed_key=""):
     """chunks=None は RAG なし(講02で比べる相手)。
 
     asker_profile・as_of は検索文には混ぜず(講08: 混ぜると検索が悪くなる)、この回答の段でだけ渡す
@@ -33,10 +33,10 @@ def answer(question, chunks=None, model="gpt-5.4-mini", tag="answer", asker_prof
         note += f"\n基準日: {as_of}(この日より後の文書・お知らせはまだ出ていないものとして扱う)"
     if chunks is None:
         text = llm.chat([{"role": "system", "content": NORAG_SYS}, {"role": "user", "content": question + note}],
-                        model=model, tag=tag)
+                        model=model, tag=tag, seed_key=seed_key)
         return {"answer": text, "context_ids": []}
     ctx, used = build_context(chunks)
     msg = f"【資料】\n{ctx}\n\n【質問】\n{question}{note}"
     text = llm.chat([{"role": "system", "content": ANSWER_SYS}, {"role": "user", "content": msg}],
-                    model=model, tag=tag)
+                    model=model, tag=tag, seed_key=seed_key)
     return {"answer": text, "context_ids": used}
