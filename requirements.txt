@@ -13,3 +13,9 @@ unidic-lite>=1.0.8
 # sentence-transformers 側の import で huggingface_hub>=2 と衝突することがある。別の venv を推奨
 # sentence-transformers>=3
 # huggingface_hub<2
+
+# 講13(グラフをブラウザで描く)に必須
+pyvis>=0.3
+
+# 講14(Neo4j)以降に必須
+neo4j>=5

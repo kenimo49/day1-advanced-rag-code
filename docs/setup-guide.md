@@ -84,6 +84,20 @@ python3 lessons/l02/ask.py
 
 「質問: ...」「回答: ...」が表示されれば成功。
 
+## 8. Neo4j を起動する(講14以降)
+
+Docker Desktop を入れた上で:
+
+```bash
+docker compose -f setup/docker-compose.yml up -d
+```
+
+- Neo4j Browser: <http://localhost:7474>(ユーザー名 `neo4j`、パスワード `password`。
+  `setup/docker-compose.yml` の `NEO4J_AUTH` で変更できる)
+- 止めるとき: `docker compose -f setup/docker-compose.yml down`(`-v` を付けるとデータも消える)
+- パスワードを変えた場合は、スクリプト実行前に `NEO4J_PASSWORD` 環境変数も合わせる
+  (既定は `bolt://127.0.0.1:7687` / `neo4j` / `password`。`NEO4J_URI`・`NEO4J_USER` も変更可)
+
 ## 費用について
 
 - 講座の範囲(l02〜l09)を一通り動かした場合の目安は本リポジトリのREADMEを参照

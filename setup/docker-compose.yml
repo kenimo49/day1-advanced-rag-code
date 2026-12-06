@@ -1,0 +1,18 @@
+# 講14以降(ナレッジグラフ・GraphRAG)で使う Neo4j。
+# 起動: docker compose -f setup/docker-compose.yml up -d
+# 停止: docker compose -f setup/docker-compose.yml down
+# Browser: http://localhost:7474 (ユーザー名 neo4j / 下のNEO4J_AUTHのパスワード)
+services:
+  neo4j:
+    image: neo4j:5-community
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/password
+      - NEO4J_server_memory_heap_max__size=1G
+      - NEO4J_server_memory_pagecache_size=512M
+    volumes:
+      - neo4j_data:/data
+volumes:
+  neo4j_data:
