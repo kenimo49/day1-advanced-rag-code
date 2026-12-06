@@ -17,6 +17,8 @@ cache/      計算済みの埋め込み・rerank の結果 (配布物。手元�
 
 ## 環境構築
 
+手順を1つずつ丁寧に書いたもの(Windows/Mac)は [docs/setup-guide.md](docs/setup-guide.md) を参照。
+
 - Python 3.11 以上
 - システムの `pdftotext` (poppler-utils) が必要 (`course/loader.py` の PDF 取り込みで使う)。
   Ubuntu/WSL: `sudo apt install poppler-utils`、Mac: `brew install poppler`
