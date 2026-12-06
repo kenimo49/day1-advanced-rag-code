@@ -24,6 +24,8 @@ from rewrite import rewrite2  # noqa: E402
 
 LARGE = "text-embedding-3-large"
 DEFAULT_Q = "来月ロンドン出張なんですが、宿泊費っていくらまで出ますか?"
+DEFAULT_ASKER = "営業部の部長(職位区分2級)。本社勤務"
+DEFAULT_AS_OF = "2025-11-15"
 
 
 def build(scale="L"):
@@ -36,13 +38,15 @@ def build(scale="L"):
     return index, bm25
 
 
-def ask(index, bm25, reranker, question, k=10):
+def ask(index, bm25, reranker, question, k=20, asker_profile=None, as_of=None):
+    """検索(k=20の広めの候補→rerankで5件に絞る)は質問文のまま行い、質問者・基準日は
+    回答の段でだけ渡す(講08: 検索文に混ぜると悪くなる、講22: 職位区分で金額が決まる質問に要る)。"""
     q = rewrite2(question)
     cands = [c for c, _ in rrf(index.search(q, k=k, tag="l01-demo-ask"), bm25.search(q, k=k), top=k)]
     texts = {c["id"]: c["text"] for c in index.chunks}
     top5 = [c for c, _ in reranker.rerank(question, [(c, 0) for c in cands], texts, top=5)]
     chunks = [index.by_id(cid) for cid in top5]
-    out = answer(question, chunks, tag="l01-demo-answer")
+    out = answer(question, chunks, tag="l01-demo-answer", asker_profile=asker_profile, as_of=as_of)
     return out, chunks
 
 
@@ -51,7 +55,7 @@ def main():
     print("索引を作成中(見本10本+規模Lの残り)...", file=sys.stderr)
     index, bm25 = build()
     reranker = Reranker()
-    out, chunks = ask(index, bm25, reranker, question)
+    out, chunks = ask(index, bm25, reranker, question, asker_profile=DEFAULT_ASKER, as_of=DEFAULT_AS_OF)
     reranker.save()
     print(f"質問: {question}")
     print(f"回答: {out['answer']}")
