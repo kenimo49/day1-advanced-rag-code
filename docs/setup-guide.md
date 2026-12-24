@@ -40,8 +40,8 @@ pip install -r requirements.txt
 ```
 
 講06・講07の一部(ローカル埋め込み ruri-v3-310m・rerank)を自分で動かしたい場合は、
-別の仮想環境を用意して `pip install sentence-transformers "huggingface_hub<2"` を入れる
-(通常の環境に入れると、OpenAI連携側のパッケージと衝突することがある)。配布された
+別の仮想環境を用意して `pip install "sentence-transformers>=3,<5.2" "transformers>=4.48,<5" "huggingface_hub<1" protobuf sentencepiece` を入れる
+(通常の環境に入れると、OpenAI連携側のパッケージと衝突することがある。transformers の5系では ruri の埋め込みが崩れて講06 の数字が大きく下がるので、4系に固定する)。配布された
 `cache/` の計算済みの値を読むだけなら、この別環境は不要。
 
 ## 5. OpenAI の API キーを取り方

@@ -27,7 +27,8 @@ cache/      計算済みの埋め込み・rerank の結果 (配布物。手元�
 - データ取得: `python3 setup/fetch_fernlight.py` (`data/` 以下に保存、数十MB・数分)
 - 講06・講07の一部(ローカル埋め込み ruri-v3-310m・rerank)は `sentence-transformers` が要る。
   通常の venv に入れた `huggingface_hub` (2系)と衝突することがあるので、別の venv を用意するか、
-  `cache/` に配布された計算済みの値を読む運用にする
+  `cache/` に配布された計算済みの値を読む運用にする。別の venv では transformers を4系に固定する
+  (5系では ruri の埋め込みが崩れる。版は requirements.txt のコメントを参照)
 
 ## API キー
 
