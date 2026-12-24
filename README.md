@@ -12,7 +12,7 @@ RAG・ナレッジグラフ・GraphRAG を自分の手で動かして測る講�
 setup/      データの取得 (Hugging Face、タグ v0.2.0 固定)、Neo4j の docker compose
 course/     講をまたいで育てる部品 (loader.py・chunk.py・search.py など)
 lessons/    各講で叩く短いスクリプト (l01〜l25)
-cache/      計算済みの埋め込み・rerank の結果 (配布物。手元で計算し直さなくてよい)
+cache/      計算済みの埋め込み・rerank・LLM の結果 (Releases の day1-cache.zip を展開して置く。手順は docs/setup-guide.md の 6)
 ```
 
 1講ごとではなく、実装のまとまりごとに `git tag lesson-XX` を打ってある

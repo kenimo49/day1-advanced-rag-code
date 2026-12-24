@@ -75,6 +75,20 @@ python3 setup/fetch_fernlight.py
 
 `data/` 以下にFernlight-RAG-Bench-ja v0.2.0が保存される(数十MB、数分かかる)。
 
+### 計算済みの値(cache/)を置く
+
+講座で使う埋め込み・rerank の点数・LLM の回答は、計算済みの値を配っている。
+[Releases](https://github.com/kenimo49/day1-advanced-rag-code/releases) から `day1-cache.zip`(約100MB)を落とし、
+このリポジトリの直下で展開する。`cache/` フォルダができれば成功。
+
+```bash
+unzip day1-cache.zip     # Windows はエクスプローラーで「すべて展開」し、出てきた cache フォルダをリポジトリ直下に置く
+```
+
+- 置いておくと、講座と同じ質問・同じ設定の呼び出しは API を呼ばずに返る(費用 0円、待ち時間ほぼなし)
+- 置かなくても動く。その場合は API の費用がかかり、講09 の測定は1回で70分以上かかる
+- 自分の文書・質問に替えた分は、新しく計算して `cache/` に足される
+
 ## 7. 動作確認
 
 ```bash
