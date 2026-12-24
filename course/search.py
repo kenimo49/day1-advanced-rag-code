@@ -38,7 +38,7 @@ class Embedder:
         return _norm(np.array(llm.embed(texts, model=self.model, tag=tag), dtype=np.float32))
 
     def _local_docs(self, texts):
-        """ローカルモデルの文書の埋め込みは CPU で時間がかかる(規模Lで約15分)ので、cache/ に保存して2回目から読む。
+        """ローカルモデルの文書の埋め込みは CPU で時間がかかる(規模Lで約6分。transformers 4系、iris-pc)ので、cache/ に保存して2回目から読む。
 
         キーは本文のハッシュなので、チャンクの切り方を変えても同じ本文なら計算し直さない。
         """
