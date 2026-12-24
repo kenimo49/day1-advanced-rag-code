@@ -64,7 +64,7 @@ def main():
             if r is not None:
                 recalls.append(r)
             ranks.append(first_rank(quotes, chunks))
-            line += f"  [根拠 {ranks[-1] or '圏外'}位]"
+            line += f"  [根拠 {f'{ranks[-1]}位' if ranks[-1] else '圏外'}]"
         if not s1["correct"]:
             line += f"\n    ← 不正解 (正解: {gold_text(qa)} / 回答: {rag['answer'][:60]!r})"
             if use_judge and "keys" in qa["answer"]:

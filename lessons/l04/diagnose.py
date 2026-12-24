@@ -1,6 +1,6 @@
 """素朴な RAG (fixed500 + small + 上位5件) を規模Lの401問で回し、間違えた問の止まった場所を数える(講04)。
 
-使い方: python3 lessons/l04/diagnose.py [--scale S|L]   (先に ingest.py で同じ規模の索引を作る)
+使い方: python3 lessons/l04/diagnose.py [--scale S|L] [--norag]   (先に ingest.py で同じ規模の索引を作る。--norag で RAG なしの正答率も出す)
 """
 import pickle
 import sys
@@ -31,7 +31,8 @@ def main():
     questions = load_questions(ROOT / "data" / "queries", split="test")
     print(f"質問(規模{scale}、test): {len(questions)}件")
 
-    ok, stale_n = 0, 0
+    use_norag = "--norag" in sys.argv
+    ok, stale_n, norag_ok = 0, 0, 0
     stages, stale_stage = Counter(), Counter()
     dirt_n, dirt_ok = Counter(), Counter()
     for i, qa in enumerate(questions):
@@ -42,6 +43,9 @@ def main():
         out = answer(qa["question"], chunks, tag="l04-diag", asker_profile=qa.get("asker_profile"), as_of=qa.get("as_of"))
         s = score_answer(qa, out["answer"])
         ok += s["correct"]
+        if use_norag:
+            nr = answer(qa["question"], None, tag="l04-norag", asker_profile=qa.get("asker_profile"), as_of=qa.get("as_of"))
+            norag_ok += score_answer(qa, nr["answer"])["correct"]
         stale_n += s.get("stale", False)
         for d in (qa.get("dirt") or ["(タグなし)"]):
             dirt_n[d] += 1
@@ -55,6 +59,8 @@ def main():
             print(f"  {i + 1}/{len(questions)} 件 ... 正解 {ok}")
 
     print()
+    if use_norag:
+        print(f"RAG なし: {norag_ok}/{len(questions)} ({norag_ok / len(questions):.1%})")
     print(f"素朴な RAG: {ok}/{len(questions)} ({ok / len(questions):.1%})")
     print(f"古い版の値で答えた: {stale_n}")
     print()
