@@ -3,6 +3,9 @@
 架空企業ファーンライト株式会社の社内文書 (Fernlight-RAG-Bench-ja v0.2.0) を題材に、
 RAG・ナレッジグラフ・GraphRAG を自分の手で動かして測る講座のコード。
 
+- 講座: [Advanced RAG：RAGの評価・改善から、ナレッジグラフ・GraphRAGまで](https://coloso.jp/products/softwareengineer-imoto-jp?utm_source=github&utm_medium=repo&utm_campaign=day1-advanced-rag-code) (Coloso)
+- 題材のデータセット: [Fernlight-RAG-Bench-ja](https://github.com/kenimo49/Fernlight-RAG-Bench-ja) ([Hugging Face](https://huggingface.co/datasets/kenimo49/Fernlight-RAG-Bench-ja))
+
 ## 構成
 
 ```
