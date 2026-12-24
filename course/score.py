@@ -39,6 +39,21 @@ def score_answer(qa, ans):
     return {"correct": ok, "stale": stale, "key_recall": sum(hit) / len(hit)}
 
 
+def first_rank(evidence_quotes, retrieved_chunks):
+    """根拠の文字列のどれかを含むチャンクが、最初に出てくる順位 (1始まり)。無ければ None。"""
+    quotes = [norm(q) for q in evidence_quotes]
+    for i, c in enumerate(retrieved_chunks):
+        t = norm(c["text"])
+        if any(q in t for q in quotes):
+            return i + 1
+    return None
+
+
+def mrr(ranks):
+    """平均逆順位。1位なら1、2位なら1/2、見つからなければ0として平均する。"""
+    return sum(1 / r if r else 0 for r in ranks) / len(ranks) if ranks else None
+
+
 def recall_at_k(evidence_quotes, retrieved_chunks, k=5):
     """根拠の文字列のうち、上位k件のどこかに入っている割合。"""
     texts = [norm(c["text"]) for c in retrieved_chunks[:k]]

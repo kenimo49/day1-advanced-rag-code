@@ -8,7 +8,8 @@ CHAPTER = re.compile(r"^第[0-9０-９一二三四五六七八九十]+章")
 ARTICLE = re.compile(r"^第[0-9０-９一二三四五六七八九十百]+条")
 CAPTION = re.compile(r"^（[^）]{1,25}）\s*$")
 QA_HEAD = re.compile(r"^Q[.．]")
-TABLE_ROW = re.compile(r"^[^|\n]*( \| [^|\n]*){2,}$")
+# 区切りの | が2つ以上ある行を表の行とみなす。先頭のセルが空の行(Excel の結合セルの続き。strip すると | から始まる)も拾う
+TABLE_ROW = re.compile(r"^[^|\n]*(\s*\|\s*[^|\n]*){2,}$")
 
 
 def fixed(doc, size=500, overlap=0):
