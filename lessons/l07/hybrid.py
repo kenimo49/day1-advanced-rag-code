@@ -86,14 +86,14 @@ def main():
         questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test")
                      if qa.get("evidence") and qa.get("qtype") != "unanswerable"]
         print(f"# 規模{scale}: チャンク{len(chunks)}件、質問{len(questions)}件", file=sys.stderr)
-        for mode, use_alias in [("vector", False), ("vector", True), ("hybrid", False), ("hybrid", True)]:
+        for mode, use_alias in [("vector", False), ("bm25", False), ("vector", True), ("hybrid", False), ("hybrid", True)]:
             name = mode + ("+alias" if use_alias else "")
             r = measure(index, bm25, questions, mode, alias if use_alias else None, tag=f"l07-{scale}-{name}")
             rows[(scale, name)] = r
             print(f"  {name}: hit1={r['hit1']:.3f} hit5={r['hit5']:.3f}", file=sys.stderr)
 
     print("| 方法 | " + " | ".join(f"{s} 上位5件" for s in scales) + " |")
-    for name in ["vector", "vector+alias", "hybrid", "hybrid+alias"]:
+    for name in ["vector", "bm25", "vector+alias", "hybrid", "hybrid+alias"]:
         row = [name] + [f"{rows[(s, name)]['hit5']:.3f}" for s in scales]
         print("| " + " | ".join(row) + " |")
 

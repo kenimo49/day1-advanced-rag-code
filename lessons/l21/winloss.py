@@ -67,10 +67,9 @@ def main():
     byid = {c["id"]: c for c in chunks}
 
     questions = sample(args.n_per_type)
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
     run1 = run_round(questions, driver, index, bm25, byid, seed_key="")
     run2 = run_round(questions, driver, index, bm25, byid, seed_key="run2")
-    usd = llm.total_cost()[0] - usd0
     driver.close()
 
     print("--- 1回目 ---")
@@ -82,13 +81,23 @@ def main():
             cats[c] = cats.get(c, 0) + 1
         print(f"  {t}: {cats}")
 
+    print("\n--- 1回目・汚れごと(1問に汚れが複数あれば、それぞれに数える。汚れなしは「なし」) ---")
+    dirts = sorted({d for r in run1 for d in (r["dirt"] or ["なし"])})
+    for d in dirts:
+        rs = [r for r in run1 if d in (r["dirt"] or ["なし"])]
+        cats = {}
+        for r in rs:
+            c = classify(r)
+            cats[c] = cats.get(c, 0) + 1
+        print(f"  {d} ({len(rs)}問): {cats}")
+
     by_id1 = {r["qa_id"]: classify(r) for r in run1}
     by_id2 = {r["qa_id"]: classify(r) for r in run2}
     flipped = [qid for qid in by_id1 if by_id1[qid] != by_id2[qid]]
     print(f"\n2回目で勝ち負けの分類が変わった質問: {len(flipped)}/{len(by_id1)}")
     for qid in flipped[:10]:
         print(f"  {qid}: {by_id1[qid]} → {by_id2[qid]}")
-    print(f"\n費用 ${usd:.3f}")
+    print("\n" + llm.cost_line(mark))
 
 
 if __name__ == "__main__":

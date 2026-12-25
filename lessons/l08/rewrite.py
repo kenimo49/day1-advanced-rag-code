@@ -86,8 +86,13 @@ def measure(index, bm25, questions, method, k=10, tag="l08", reranker=None):
             ids = [c for c, _ in rrf(*[[(c, 0) for c in s] for s in sub_ids], top=k)]
         elif method == "persona":
             ids = hybrid_search(index, bm25, persona(qa), k, tag)
+        elif method == "hyde":
+            # 仮の答えは文書に似せた文なので、ベクトル検索にだけ使う。BM25 は元の質問で引く
+            # (仮の答えが作った数字や語で BM25 が外れないように)
+            rankings = [index.search(hyde(qa["question"]), k=k, tag=f"{tag}-ask"), bm25.search(qa["question"], k=k)]
+            ids = [c for c, _ in rrf(*rankings, top=k)]
         else:
-            fn = {"rewrite": rewrite, "rewrite2": rewrite2, "hyde": hyde}[method]
+            fn = {"rewrite": rewrite, "rewrite2": rewrite2}[method]
             ids = hybrid_search(index, bm25, fn(qa["question"]), k, tag)
         if reranker:
             ids = [c for c, _ in reranker.rerank(qa["question"], [(c, 0) for c in ids], texts_by_id, top=k)]

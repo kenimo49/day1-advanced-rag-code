@@ -6,6 +6,7 @@
 使い方: python3 lessons/l07/rerank.py [--scale S|L|both]
 """
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -51,7 +52,34 @@ def measure(index, bm25, questions, reranker=None, k=10, tag="l07rr"):
     return {"hit1": sum(1 for f in firsts if f == 1) / n, "hit5": sum(1 for f in firsts if f and f <= 5) / n}
 
 
+def candidates(scale, ks, sample):
+    """何件拾って rerank にかけるか(講07)。候補の数を変えて、上位5件の当たりと rerank の時間を比べる。
+
+    rerank は CPU で1組約1秒かかるので、候補を増やすと時間がそのまま伸びる。--sample で問を絞って測る。
+    """
+    reranker = Reranker()
+    chunks = [c for d in docs_for(scale) for c in struct(d, 800)]
+    index = VectorIndex(chunks, Embedder(LARGE), tag=f"l07rr-{scale}-build")
+    bm25 = BM25Index(chunks)
+    questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test")
+                 if qa.get("evidence") and qa.get("qtype") != "unanswerable"][:sample]
+    print(f"# 規模{scale}: 質問{len(questions)}件", file=sys.stderr)
+    print("| 候補の数 | hybrid 上位5件 | +rerank 上位5件 | rerank にかけた組 | かかった時間(秒) |")
+    for k in ks:
+        before = measure(index, bm25, questions, reranker=None, k=k, tag=f"l07rr-{scale}-before")
+        t0, n0 = time.time(), reranker.scored
+        after = measure(index, bm25, questions, reranker=reranker, k=k, tag=f"l07rr-{scale}-after")
+        print(f"| {k} | {before['hit5']:.3f} | {after['hit5']:.3f} | {len(questions) * k} "
+              f"(新しく計算 {reranker.scored - n0}) | {time.time() - t0:.0f} |")
+        reranker.save()
+
+
 def main():
+    if "--cands" in sys.argv:
+        ks = [int(x) for x in sys.argv[sys.argv.index("--cands") + 1].split(",")]
+        sample = int(sys.argv[sys.argv.index("--sample") + 1]) if "--sample" in sys.argv else None
+        scale = sys.argv[sys.argv.index("--scale") + 1] if "--scale" in sys.argv else "L"
+        return candidates(scale, ks, sample)
     scale_arg = sys.argv[sys.argv.index("--scale") + 1] if "--scale" in sys.argv else "both"
     scales = ["S", "L"] if scale_arg == "both" else [scale_arg]
     reranker = Reranker()

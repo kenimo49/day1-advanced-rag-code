@@ -70,6 +70,20 @@ def key(name, kind, cur_doc, doc_names_table, alias=None):
     return ("E", n)
 
 
+def pred_keys(extracted, doc_names_table, alias=None):
+    """抜き出し結果({doc_id: [triple, ...]})を、照合のキー → 最初に出てきた (doc_id, triple) の辞書にする(講12)。
+
+    同じキーになる triple が複数あれば、最初の1件を残す(抜き取り検査で根拠の文を見せるため)。
+    """
+    out = {}
+    for doc_id, triples in extracted.items():
+        for t in triples:
+            k = (key(t["subject"], t["subject_type"], doc_id, doc_names_table, alias), t["relation"],
+                 key(t["object"], t["object_type"], doc_id, doc_names_table, alias))
+            out.setdefault(k, (doc_id, t))
+    return out
+
+
 def gold_key(node_id, nodes):
     """正解の関係表(nodes/edges)側のノード id を、`key()` と同じ形のキーにする(講12の照合用)。"""
     n = nodes[node_id]

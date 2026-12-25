@@ -39,8 +39,9 @@ T2C_SYS = (
 )
 
 
-def text2cypher(question, driver, tag="l19-t2c"):
-    msg = f"質問: {question}"
+def text2cypher(question, driver, tag="l19-t2c", as_of=None):
+    """as_of を渡すと、Cypher を作る段にも基準日を見せる(講22 の時点の比較)。講19〜21 は渡さない。"""
+    msg = f"質問: {question}" + (f"\n基準日: {as_of}" if as_of else "")
     cy = llm.chat_json([{"role": "system", "content": T2C_SYS}, {"role": "user", "content": msg}],
                        T2C_SCHEMA, tag=tag)["cypher"]
     rows, status = cypher.run(driver, cy)
@@ -74,14 +75,16 @@ def run_one(qa, driver, index, bm25, texts_by_id, byid):
     vec_ids = [c for c, _ in index.search(q, k=5, tag="l19-ask")]
     out = {}
     for name, ids in (("vector", vec_ids), ("hybrid", hyb_ids)):
-        res = answer(q, [index.by_id(c) for c in ids], tag=f"l19-answer-{name}")
+        res = answer(q, [index.by_id(c) for c in ids], tag=f"l19-answer-{name}",
+                     asker_profile=qa.get("asker_profile"), as_of=qa.get("as_of"))
         out[name] = score_answer(qa, res["answer"])
 
     cy, status, rows = text2cypher(q, driver)
     gids = ids_from_rows(rows, set(byid))
     ids = (gids[:8] + [i for i in hyb_ids[:3] if i not in gids]) if gids else hyb_ids
     lines = rows_as_lines(rows)
-    res = graphrag.answer_with_graph(q, lines, [byid[i] for i in ids if i in byid], tag="l19-answer-cypher")
+    res = graphrag.answer_with_graph(q, lines, [byid[i] for i in ids if i in byid], tag="l19-answer-cypher",
+                                     asker_profile=qa.get("asker_profile"), as_of=qa.get("as_of"))
     out["cypher+vector"] = score_answer(qa, res["answer"])
     out["cypher_status"] = status
     out["graph_chunks"] = len(gids)
@@ -109,10 +112,9 @@ def main():
     if args.n:
         questions = questions[: args.n]
 
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
     with ThreadPoolExecutor(6) as ex:
         rows = list(ex.map(lambda qa: run_one(qa, driver, index, bm25, texts_by_id, byid), questions))
-    usd = llm.total_cost()[0] - usd0
     driver.close()
 
     n = len(rows)
@@ -124,7 +126,7 @@ def main():
     for r in rows:
         status_count[r["cypher_status"]] = status_count.get(r["cypher_status"], 0) + 1
     print(f"Cypherの状態(n={n}): {status_count}")
-    print(f"費用 ${usd:.3f}")
+    print(llm.cost_line(mark))
 
 
 if __name__ == "__main__":

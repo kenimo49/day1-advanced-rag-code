@@ -39,7 +39,8 @@ def run(driver, cy, timeout=10, limit=30):
     if WRITE.search(cy):
         return None, "blocked"
     try:
-        with driver.session(default_access_mode="READ") as s:
+        # notifications_min_severity="OFF": 非推奨の書き方などの警告を画面に出さない(結果は変わらない)
+        with driver.session(default_access_mode="READ", notifications_min_severity="OFF") as s:
             rows = [r.data() for r in s.run(cy, timeout=timeout)][:limit]
         return rows, "ok" if rows else "empty"
     except Exception as e:

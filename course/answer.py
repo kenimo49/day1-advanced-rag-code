@@ -20,17 +20,23 @@ def build_context(chunks, limit_chars=6000):
     return "\n\n".join(parts), used
 
 
+def profile_note(asker_profile=None, as_of=None):
+    """質問者・基準日を、質問の後ろに付ける文にする(answer と graphrag.answer_with_graph で共通)。"""
+    note = ""
+    if asker_profile:
+        note += f"\n質問者: {asker_profile}"
+    if as_of:
+        note += f"\n基準日: {as_of}(この日より後の文書・お知らせはまだ出ていないものとして扱う)"
+    return note
+
+
 def answer(question, chunks=None, model="gpt-5.4-mini", tag="answer", asker_profile=None, as_of=None, seed_key=""):
     """chunks=None は RAG なし(講02で比べる相手)。
 
     asker_profile・as_of は検索文には混ぜず(講08: 混ぜると検索が悪くなる)、この回答の段でだけ渡す
     (講22: 職位区分で金額が決まる・基準日で版が決まる質問に要る)。
     """
-    note = ""
-    if asker_profile:
-        note += f"\n質問者: {asker_profile}"
-    if as_of:
-        note += f"\n基準日: {as_of}(この日より後の文書・お知らせはまだ出ていないものとして扱う)"
+    note = profile_note(asker_profile, as_of)
     if chunks is None:
         text = llm.chat([{"role": "system", "content": NORAG_SYS}, {"role": "user", "content": question + note}],
                         model=model, tag=tag, seed_key=seed_key)

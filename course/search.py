@@ -34,9 +34,28 @@ class Embedder:
 
     def docs(self, texts, tag=""):
         if self.model in self.LOCAL:
-            return self._local().encode([self.LOCAL[self.model][2] + t for t in texts], batch_size=16,
-                                        normalize_embeddings=True, show_progress_bar=True)
+            return self._local_docs(texts)
         return _norm(np.array(llm.embed(texts, model=self.model, tag=tag), dtype=np.float32))
+
+    def _local_docs(self, texts):
+        """ローカルモデルの文書の埋め込みは CPU で時間がかかる(規模Lで約6分。transformers 4系、iris-pc)ので、cache/ に保存して2回目から読む。
+
+        キーは本文のハッシュなので、チャンクの切り方を変えても同じ本文なら計算し直さない。
+        """
+        import hashlib
+        import pickle
+        path = llm.ROOT / "cache" / f"local-embed-{self.model}.pkl"
+        store = pickle.loads(path.read_bytes()) if path.exists() else {}
+        keys = [hashlib.sha256(t.encode("utf-8")).hexdigest() for t in texts]
+        todo = sorted({i for i, k in enumerate(keys) if k not in store}, key=lambda i: keys[i])
+        if todo:
+            vecs = self._local().encode([self.LOCAL[self.model][2] + texts[i] for i in todo], batch_size=16,
+                                        normalize_embeddings=True, show_progress_bar=True)
+            for i, v in zip(todo, vecs):
+                store[keys[i]] = np.asarray(v, dtype=np.float32)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(pickle.dumps(store))
+        return np.stack([store[k] for k in keys])
 
     def query(self, text, tag=""):
         if self.model in self.LOCAL:
@@ -137,21 +156,31 @@ class Reranker:
         from pathlib import Path
         self.cache_path = cache_path or Path(__file__).resolve().parent.parent / "cache" / f"rerank-{name.replace('/', '_')}.pkl"
         self.cache = {}
+        self.scored = 0  # このプロセスで新しく計算した組の数
         if self.cache_path.exists():
             import pickle
             self.cache = pickle.load(open(self.cache_path, "rb"))
 
+    @staticmethod
+    def _key(query, text):
+        # 点数は本文に付く。チャンクの id で覚えると、切り方を変えて id がずれたときや、
+        # 汚れあり版となし版で同じ id の本文が違うときに、別の本文の点数を使ってしまう
+        import hashlib
+        return (query, hashlib.sha1(text.encode("utf-8")).hexdigest())
+
     def rerank(self, query, cands, texts, top=10):
         """cands = [(id, score)]、texts = {id: 本文}。"""
-        need = [c for c, _ in cands if (query, c) not in self.cache]
+        keys = {c: self._key(query, texts[c]) for c, _ in cands}
+        need = [c for c, _ in cands if keys[c] not in self.cache]
         if need:
             if self._m is None:
                 from sentence_transformers import CrossEncoder
                 self._m = CrossEncoder(self.name, device="cpu", max_length=512)
             scores = self._m.predict([(query, texts[c]) for c in need], batch_size=8)
             for c, s in zip(need, scores):
-                self.cache[(query, c)] = float(s)
-        ranked = sorted(((c, self.cache[(query, c)]) for c, _ in cands), key=lambda x: -x[1])
+                self.cache[keys[c]] = float(s)
+            self.scored += len(need)
+        ranked = sorted(((c, self.cache[keys[c]]) for c, _ in cands), key=lambda x: -x[1])
         return ranked[:top]
 
     def save(self):

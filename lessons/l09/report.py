@@ -53,7 +53,7 @@ def run(docs, questions, improved, tag, reranker=None):
             else:
                 ids = ids[:5]
             chunks_ = [index.by_id(cid) for cid in ids]
-            out = answer(qa["question"], chunks_, tag=f"{tag}-answer")
+            out = answer(qa["question"], chunks_, tag=f"{tag}-answer", asker_profile=qa.get("asker_profile"), as_of=qa.get("as_of"))
             return score_answer(qa, out["answer"])
     else:
         chunks = [c for d in docs for c in fixed(d, 500)]
@@ -62,7 +62,7 @@ def run(docs, questions, improved, tag, reranker=None):
         def pipeline(qa):
             hits = index.search(qa["question"], k=5, tag=f"{tag}-ask")
             chunks_ = [index.by_id(cid) for cid, _ in hits]
-            out = answer(qa["question"], chunks_, tag=f"{tag}-answer")
+            out = answer(qa["question"], chunks_, tag=f"{tag}-answer", asker_profile=qa.get("asker_profile"), as_of=qa.get("as_of"))
             return score_answer(qa, out["answer"])
 
     with ThreadPoolExecutor(1 if reranker else 8) as ex:

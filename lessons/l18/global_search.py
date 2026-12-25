@@ -32,7 +32,7 @@ def main():
     comms = graphrag.communities(g)
     print(f"ノード {g.number_of_nodes()} 件・まとまり {len(comms)} 個(最小3件)")
 
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
     summaries = [graphrag.summarize_community(c, g, tag="l18-community") for c in comms]
     for i, (c, s) in enumerate(zip(comms, summaries)):
         print(f"  まとまり{i} ({len(c)}件): {s.splitlines()[0][:60]}")
@@ -43,7 +43,7 @@ def main():
         print(f"関係ありと判定されたまとまり: {n_used}/{len(comms)}")
         print(f"回答: {text[:300]}")
 
-    print(f"\n費用 ${llm.total_cost()[0] - usd0:.3f}")
+    print("\n" + llm.cost_line(mark))
 
 
 if __name__ == "__main__":

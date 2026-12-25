@@ -40,8 +40,8 @@ pip install -r requirements.txt
 ```
 
 講06・講07の一部(ローカル埋め込み ruri-v3-310m・rerank)を自分で動かしたい場合は、
-別の仮想環境を用意して `pip install sentence-transformers "huggingface_hub<2"` を入れる
-(通常の環境に入れると、OpenAI連携側のパッケージと衝突することがある)。配布された
+別の仮想環境を用意して `pip install "sentence-transformers>=3,<5.2" "transformers>=4.48,<5" "huggingface_hub<1" protobuf sentencepiece` を入れる
+(通常の環境に入れると、OpenAI連携側のパッケージと衝突することがある。transformers の5系では ruri の埋め込みが崩れて講06 の数字が大きく下がるので、4系に固定する)。配布された
 `cache/` の計算済みの値を読むだけなら、この別環境は不要。
 
 ## 5. OpenAI の API キーを取り方
@@ -75,6 +75,20 @@ python3 setup/fetch_fernlight.py
 
 `data/` 以下にFernlight-RAG-Bench-ja v0.2.0が保存される(数十MB、数分かかる)。
 
+### 計算済みの値(cache/)を置く
+
+講座で使う埋め込み・rerank の点数・LLM の回答は、計算済みの値を配っている。
+[Releases](https://github.com/kenimo49/day1-advanced-rag-code/releases) から `day1-cache.zip`(約100MB)を落とし、
+このリポジトリの直下で展開する。`cache/` フォルダができれば成功。
+
+```bash
+unzip day1-cache.zip     # Windows はエクスプローラーで「すべて展開」し、出てきた cache フォルダをリポジトリ直下に置く
+```
+
+- 置いておくと、講座と同じ質問・同じ設定の呼び出しは API を呼ばずに返る(費用 0円、待ち時間ほぼなし)
+- 置かなくても動く。その場合は API の費用がかかり、講09 の測定は1回で70分以上かかる
+- 自分の文書・質問に替えた分は、新しく計算して `cache/` に足される
+
 ## 7. 動作確認
 
 ```bash
@@ -97,6 +111,48 @@ docker compose -f setup/docker-compose.yml up -d
 - 止めるとき: `docker compose -f setup/docker-compose.yml down`(`-v` を付けるとデータも消える)
 - パスワードを変えた場合は、スクリプト実行前に `NEO4J_PASSWORD` 環境変数も合わせる
   (既定は `bolt://127.0.0.1:7687` / `neo4j` / `password`。`NEO4J_URI`・`NEO4J_USER` も変更可)
+
+## 9. 検索を MCP サーバーとして登録する(講23)
+
+`lessons/l23/mcp_server.py` は、社内文書の検索(search_docs)・グラフへの問い合わせ(query_graph)・
+グラフのスキーマ(graph_schema)の3つの道具を持つ MCP サーバー(stdio)です。先に手順8の Neo4j を起動し、
+`python3 lessons/l14/load.py --with-chunks` でグラフを入れておきます。search_docs は質問の埋め込みに
+OpenAI の API を使うので、API キーも渡します。
+
+Python は手順4の仮想環境のものを**絶対パス**で指定します(登録先のツールは、このリポジトリの
+仮想環境を有効にしてから起動されるとは限らないため)。
+
+### Claude Code
+
+```bash
+# リポジトリの直下で(パスは自分の環境に合わせる)
+claude mcp add fernlight -e OPENAI_API_KEY=$OPENAI_API_KEY -- \
+  "$PWD/.venv/bin/python" "$PWD/lessons/l23/mcp_server.py"
+claude mcp list   # fernlight が Connected になっていれば登録できている
+```
+
+Claude Code を起動し直し、「経費精算システムを使う手続きを全部教えて」のように聞くと、道具が呼ばれる様子が
+画面に出ます。外すときは `claude mcp remove fernlight`。
+
+### Claude Desktop
+
+設定ファイル(Mac: `~/Library/Application Support/Claude/claude_desktop_config.json`、
+Windows: `%APPDATA%\Claude\claude_desktop_config.json`)に次を足し、Claude Desktop を起動し直します。
+
+```json
+{
+  "mcpServers": {
+    "fernlight": {
+      "command": "/path/to/day1-advanced-rag-code/.venv/bin/python",
+      "args": ["/path/to/day1-advanced-rag-code/lessons/l23/mcp_server.py"],
+      "env": {"OPENAI_API_KEY": "sk-..."}
+    }
+  }
+}
+```
+
+- Neo4j のパスワードなどを変えた場合は、`env` に `NEO4J_URI`・`NEO4J_USER`・`NEO4J_PASSWORD` も足す
+- 設定ファイルに API キーを直接書くので、このファイルを人に渡したり、リポジトリに入れたりしない
 
 ## 費用について
 

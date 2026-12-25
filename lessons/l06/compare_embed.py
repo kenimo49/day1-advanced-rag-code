@@ -1,6 +1,6 @@
 """埋め込みモデルを比べる(講06)。見出し800字チャンクで、small・large・ruri-v3-310m(ローカル)を比べる。
 
-評判でなく自分の評価セットで選ぶ。ruri-v3-310m は CPU だと計算が重い(規模Lで約15分)。
+評判でなく自分の評価セットで選ぶ。ruri-v3-310m は CPU だと計算が重い(規模Lで数分。iris-pc の CPU・transformers 4系で約6分)。
 `pip install sentence-transformers` と動く huggingface-hub の版が要るので、別の venv で
 `cache/` に計算済みの埋め込みを作っておき、収録ではそれを読む運用にしてよい。
 

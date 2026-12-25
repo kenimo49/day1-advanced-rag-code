@@ -12,7 +12,7 @@ RAG・ナレッジグラフ・GraphRAG を自分の手で動かして測る講�
 setup/      データの取得 (Hugging Face、タグ v0.2.0 固定)、Neo4j の docker compose
 course/     講をまたいで育てる部品 (loader.py・chunk.py・search.py など)
 lessons/    各講で叩く短いスクリプト (l01〜l25)
-cache/      計算済みの埋め込み・rerank の結果 (配布物。手元で計算し直さなくてよい)
+cache/      計算済みの埋め込み・rerank・LLM の結果 (Releases の day1-cache.zip を展開して置く。手順は docs/setup-guide.md の 6)
 ```
 
 1講ごとではなく、実装のまとまりごとに `git tag lesson-XX` を打ってある
@@ -30,7 +30,8 @@ cache/      計算済みの埋め込み・rerank の結果 (配布物。手元�
 - データ取得: `python3 setup/fetch_fernlight.py` (`data/` 以下に保存、数十MB・数分)
 - 講06・講07の一部(ローカル埋め込み ruri-v3-310m・rerank)は `sentence-transformers` が要る。
   通常の venv に入れた `huggingface_hub` (2系)と衝突することがあるので、別の venv を用意するか、
-  `cache/` に配布された計算済みの値を読む運用にする
+  `cache/` に配布された計算済みの値を読む運用にする。別の venv では transformers を4系に固定する
+  (5系では ruri の埋め込みが崩れる。版は requirements.txt のコメントを参照)
 
 ## API キー
 

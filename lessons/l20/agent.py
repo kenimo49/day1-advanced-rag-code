@@ -1,11 +1,16 @@
 """検索の道具をLLMに選ばせる(講20)。質問を見せて、`methods.TOOLS` の説明から1つ選ばせ、
 選んだ道具で答える。ルール振り分け(router.py)と同じ質問サンプルで比べる。
+道具は1問につき1回選ぶだけで、「足りなければ別の道具で探し直す」作りは入れていない。
+
+速さ・費用を公平に比べるときは、router.py と両方を `DAY1_NO_CACHE=1` で回す(キャッシュに当たった側が
+速く安く見えるため。course/llm.py 参照)。
 
 使い方: python3 lessons/l20/agent.py [--n-per-type 10]
 """
 import argparse
 import os
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -53,23 +58,26 @@ def main():
     byid = {c["id"]: c for c in chunks}
 
     questions = sample(args.n_per_type)
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
 
     def run(qa):
+        t0 = time.time()
         method = choose(qa["question"])
+        t_choose = time.time() - t0
         res, sec = use(method, qa, driver, index, bm25, byid)
+        sec += t_choose  # 道具を選ぶ呼び出しの時間も含める(ルール振り分けには無い分)
         r = score_answer(qa, res["answer"])
         return {"qtype": qa["qtype"], "method": method, "correct": r["correct"], "sec": sec}
 
     with ThreadPoolExecutor(6) as ex:
         rows = list(ex.map(run, questions))
-    usd = llm.total_cost()[0] - usd0
     driver.close()
 
     n = len(rows)
     correct = sum(r["correct"] for r in rows) / n
     sec = sum(r["sec"] for r in rows) / n
-    print(f"エージェント: 正答率 {correct:.3f}  平均 {sec:.1f}秒/問  費用 ${usd:.3f}(n={n})")
+    print(f"エージェント: 正答率 {correct:.3f}  平均 {sec:.1f}秒/問(n={n})")
+    print("  " + llm.cost_line(mark))
     for t in QTYPES:
         rs = [r for r in rows if r["qtype"] == t]
         picks = {}

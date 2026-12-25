@@ -71,7 +71,7 @@ def main():
     print(f"チャンク: v1 {len(c1)}件 → v2 {len(c2)}件")
     print(f"埋め直しが要る件数: id基準 {len(changed_by_id)}件 / 本文ハッシュ基準 {len(new_by_hash)}件")
 
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
     emb = Embedder("text-embedding-3-large")
     old_idx = VectorIndex(c1, emb, tag="l22-embed")
     new_idx = VectorIndex(c2, emb, tag="l22-embed")
@@ -101,7 +101,7 @@ def main():
         if hit:
             print(f"  新しい条の抜き出し例: {hit[0]['subject']} -[{hit[0]['relation']}]-> {hit[0]['object']}")
 
-    print(f"\n費用 ${llm.total_cost()[0] - usd0:.3f}")
+    print("\n" + llm.cost_line(mark))
 
 
 if __name__ == "__main__":

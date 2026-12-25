@@ -9,13 +9,26 @@ numpy>=2.0
 fugashi>=1.3
 unidic-lite>=1.0.8
 
-# 講06・講07の一部(ローカル埋め込み・rerank)に必須。huggingface_hub を 1.x 台に固定しないと
-# sentence-transformers 側の import で huggingface_hub>=2 と衝突することがある。別の venv を推奨
-# sentence-transformers>=3
-# huggingface_hub<2
+# 講02 の Chroma 版(lessons/l02/chroma_index.py)に必須
+chromadb>=1.0
+
+# 講06・講07の一部(ローカル埋め込み・rerank)に必須。別の venv を推奨
+# transformers は 4系に固定する。5系では講06 の ruri-v3 の埋め込みが崩れ、上位5件が
+# 0.765 → 0.605 (規模S) まで下がることを確かめた(2026-12-24、transformers 4.57.6 と 5.3.0)
+# sentence-transformers>=3,<5.2
+# transformers>=4.48,<5
+# huggingface_hub<1
+# protobuf
+# sentencepiece
 
 # 講13(グラフをブラウザで描く)に必須
 pyvis>=0.3
 
 # 講14(Neo4j)以降に必須
 neo4j>=5
+
+# 講17・18(course/graphrag.py)・講24・25(course/codegraph.py)に必須
+networkx>=3.4
+
+# 講23(MCP サーバー)に必須
+mcp>=1.28
