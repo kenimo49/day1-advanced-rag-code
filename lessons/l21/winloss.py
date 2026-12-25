@@ -81,6 +81,16 @@ def main():
             cats[c] = cats.get(c, 0) + 1
         print(f"  {t}: {cats}")
 
+    print("\n--- 1回目・汚れごと(1問に汚れが複数あれば、それぞれに数える。汚れなしは「なし」) ---")
+    dirts = sorted({d for r in run1 for d in (r["dirt"] or ["なし"])})
+    for d in dirts:
+        rs = [r for r in run1 if d in (r["dirt"] or ["なし"])]
+        cats = {}
+        for r in rs:
+            c = classify(r)
+            cats[c] = cats.get(c, 0) + 1
+        print(f"  {d} ({len(rs)}問): {cats}")
+
     by_id1 = {r["qa_id"]: classify(r) for r in run1}
     by_id2 = {r["qa_id"]: classify(r) for r in run2}
     flipped = [qid for qid in by_id1 if by_id1[qid] != by_id2[qid]]
