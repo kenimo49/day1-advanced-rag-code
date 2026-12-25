@@ -8,7 +8,9 @@
 """
 import argparse
 import random
+import statistics
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -50,13 +52,15 @@ def main():
 
     docs = docs_for("dirty", args.scale)
     ctx = full_context(docs)
-    print(f"規模{args.scale}: 文書 {len(docs)}本、コンテキスト {len(ctx):,}字(目安 {len(ctx) // 2.3:,.0f}トークン)")
+    # 目安: この文書では1トークンあたり約1.3字(実測は下の「入力の実測」の行。日本語は英語より字数が少ない)
+    print(f"規模{args.scale}: 文書 {len(docs)}本、コンテキスト {len(ctx):,}字(目安 {len(ctx) / 1.3:,.0f}トークン)")
 
     questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test") if "keys" in qa["answer"]]
     random.Random(0).shuffle(questions)
     questions = questions[:n]
 
     mark = llm.cost_mark()
+    n_usage = llm.usage_count()
     ok, fail = 0, 0
     for qa in questions:
         try:
@@ -72,6 +76,16 @@ def main():
     if ok:
         correct = sum(1 for qa in questions if qa.get("_correct")) / ok
         print(f"回答できた {ok}/{len(questions)}  正答率 {correct:.3f}")
+        by_type = defaultdict(list)
+        for qa in questions:
+            if "_correct" in qa:
+                by_type[qa["qtype"]].append(qa["_correct"])
+        print("  型ごと: " + "  ".join(f"{t} {sum(v)}/{len(v)}" for t, v in sorted(by_type.items())))
+        recs = llm.usage_after(n_usage, "l18-fullcontext")
+        if recs:
+            tin = [r["in"] for r in recs]
+            print(f"入力の実測(API が返した値): 1問あたり 平均 {statistics.mean(tin):,.0f}トークン"
+                  f"(1トークンあたり {len(ctx) / statistics.mean(tin):.2f}字)")
     print(f"入らなかった: {fail}/{len(questions)}")
     print(llm.cost_line(mark))
 

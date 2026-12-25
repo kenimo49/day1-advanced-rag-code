@@ -174,6 +174,20 @@ def total_cost(tag_prefix="", if_uncached=False):
     return usd, n
 
 
+def usage_count():
+    """usage.jsonl の行数(`usage_after` と組で、ある処理のあいだの記録だけを読む)。"""
+    return sum(1 for _ in open(USAGE)) if USAGE.exists() else 0
+
+
+def usage_after(n, tag_prefix=""):
+    """usage.jsonl の n 行目より後の記録(キャッシュに当たった呼び出しも、入力・出力のトークン数を持つ)。"""
+    if not USAGE.exists():
+        return []
+    with open(USAGE) as f:
+        rows = [json.loads(line) for i, line in enumerate(f) if i >= n]
+    return [r for r in rows if r["tag"].startswith(tag_prefix)]
+
+
 def cost_mark():
     """費用を測り始める印。`cost_line(mark)` と組で使う。"""
     return total_cost()[0], total_cost(if_uncached=True)[0]
