@@ -39,8 +39,9 @@ T2C_SYS = (
 )
 
 
-def text2cypher(question, driver, tag="l19-t2c"):
-    msg = f"質問: {question}"
+def text2cypher(question, driver, tag="l19-t2c", as_of=None):
+    """as_of を渡すと、Cypher を作る段にも基準日を見せる(講22 の時点の比較)。講19〜21 は渡さない。"""
+    msg = f"質問: {question}" + (f"\n基準日: {as_of}" if as_of else "")
     cy = llm.chat_json([{"role": "system", "content": T2C_SYS}, {"role": "user", "content": msg}],
                        T2C_SCHEMA, tag=tag)["cypher"]
     rows, status = cypher.run(driver, cy)
