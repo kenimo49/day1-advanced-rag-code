@@ -26,3 +26,9 @@ pyvis>=0.3
 
 # 講14(Neo4j)以降に必須
 neo4j>=5
+
+# 講17・18(course/graphrag.py)・講24・25(course/codegraph.py)に必須
+networkx>=3.4
+
+# 講23(MCP サーバー)に必須
+mcp>=1.28
