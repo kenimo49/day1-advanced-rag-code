@@ -74,14 +74,16 @@ def run_one(qa, driver, index, bm25, texts_by_id, byid):
     vec_ids = [c for c, _ in index.search(q, k=5, tag="l19-ask")]
     out = {}
     for name, ids in (("vector", vec_ids), ("hybrid", hyb_ids)):
-        res = answer(q, [index.by_id(c) for c in ids], tag=f"l19-answer-{name}")
+        res = answer(q, [index.by_id(c) for c in ids], tag=f"l19-answer-{name}",
+                     asker_profile=qa.get("asker_profile"), as_of=qa.get("as_of"))
         out[name] = score_answer(qa, res["answer"])
 
     cy, status, rows = text2cypher(q, driver)
     gids = ids_from_rows(rows, set(byid))
     ids = (gids[:8] + [i for i in hyb_ids[:3] if i not in gids]) if gids else hyb_ids
     lines = rows_as_lines(rows)
-    res = graphrag.answer_with_graph(q, lines, [byid[i] for i in ids if i in byid], tag="l19-answer-cypher")
+    res = graphrag.answer_with_graph(q, lines, [byid[i] for i in ids if i in byid], tag="l19-answer-cypher",
+                                     asker_profile=qa.get("asker_profile"), as_of=qa.get("as_of"))
     out["cypher+vector"] = score_answer(qa, res["answer"])
     out["cypher_status"] = status
     out["graph_chunks"] = len(gids)

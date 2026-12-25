@@ -27,22 +27,24 @@ def use(method, qa, driver, index, bm25, byid, seed_key=""):
     """method: 'vector' | 'hybrid' | 'cypher'。戻り値: (answerの辞書, 掛かった秒数)。
 
     seed_key は最後の回答生成だけに効く(講21: 同じ質問を2回目も実際に答え直させる)。
+    質問者・基準日(qa の asker_profile・as_of)は、講09 と同じく回答の段でだけ渡す。
     """
     q = qa["question"]
+    who = {"asker_profile": qa.get("asker_profile"), "as_of": qa.get("as_of")}
     t0 = time.time()
     if method == "vector":
         ids = [c for c, _ in index.search(q, k=5, tag="l20-ask")]
-        res = answer(q, [byid[i] for i in ids], tag="l20-answer-vector", seed_key=seed_key)
+        res = answer(q, [byid[i] for i in ids], tag="l20-answer-vector", seed_key=seed_key, **who)
     elif method == "hybrid":
         ids = [c for c, _ in rrf(index.search(q, k=10, tag="l20-ask"), bm25.search(q, k=10), top=5)]
-        res = answer(q, [byid[i] for i in ids], tag="l20-answer-hybrid", seed_key=seed_key)
+        res = answer(q, [byid[i] for i in ids], tag="l20-answer-hybrid", seed_key=seed_key, **who)
     elif method == "cypher":
         hyb_ids = [c for c, _ in rrf(index.search(q, k=10, tag="l20-ask"), bm25.search(q, k=10), top=5)]
         cy, status, rows = text2cypher(q, driver, tag="l20-t2c")
         gids = ids_from_rows(rows, set(byid))
         ids = (gids[:8] + [i for i in hyb_ids[:3] if i not in gids]) if gids else hyb_ids
         res = graphrag.answer_with_graph(q, rows_as_lines(rows), [byid[i] for i in ids if i in byid],
-                                         tag="l20-answer-cypher", seed_key=seed_key)
+                                         tag="l20-answer-cypher", seed_key=seed_key, **who)
     else:
         raise ValueError(method)
     return res, time.time() - t0
