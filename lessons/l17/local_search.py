@@ -68,10 +68,9 @@ def main():
     texts_by_id = {c["id"]: c["text"] for c in chunks}
 
     questions = [qa for qa in load_questions(ROOT / "data" / "queries", split="test") if qa["qtype"] == "multi_hop"]
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
     with ThreadPoolExecutor(8) as ex:
         rows = list(ex.map(lambda qa: run_one(qa, index, bm25, texts_by_id, g, alias), questions))
-    usd = llm.total_cost()[0] - usd0
 
     n = len(rows)
     for name in ("vector", "hybrid", "hybrid+graph"):
@@ -81,7 +80,7 @@ def main():
     avg_edges = sum(r["edges"] for r in rows) / n
     zero_seed = sum(1 for r in rows if r["seeds"] == 0) / n
     print(f"種の数の平均 {avg_seeds:.1f}  たどった辺の平均 {avg_edges:.1f}  種が1つも無かった質問 {zero_seed:.1%}")
-    print(f"費用 ${usd:.3f}")
+    print(llm.cost_line(mark))
 
 
 if __name__ == "__main__":

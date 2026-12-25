@@ -53,7 +53,7 @@ def main():
     byid = {c["id"]: c for c in chunks}
 
     questions = sample(args.n_per_type)
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
 
     def run(qa):
         method = choose(qa["question"])
@@ -63,13 +63,13 @@ def main():
 
     with ThreadPoolExecutor(6) as ex:
         rows = list(ex.map(run, questions))
-    usd = llm.total_cost()[0] - usd0
     driver.close()
 
     n = len(rows)
     correct = sum(r["correct"] for r in rows) / n
     sec = sum(r["sec"] for r in rows) / n
-    print(f"エージェント: 正答率 {correct:.3f}  平均 {sec:.1f}秒/問  費用 ${usd:.3f}(n={n})")
+    print(f"エージェント: 正答率 {correct:.3f}  平均 {sec:.1f}秒/問(n={n})")
+    print("  " + llm.cost_line(mark))
     for t in QTYPES:
         rs = [r for r in rows if r["qtype"] == t]
         picks = {}

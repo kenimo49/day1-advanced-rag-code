@@ -1,5 +1,11 @@
 """LLM と埋め込みの呼び出し。呼び出しごとに費用を記録し、同じ入力はキャッシュから返す
 (収録のたびに同じ答えになる。受講者が自分で回したときの費用も抑えられる)。
+
+環境変数で、キャッシュの使い方を変えられる:
+- `DAY1_CACHE_ONLY=1`: キャッシュに無い呼び出しで止める(API を呼ばない)。どのタグが外れたかを表示する。
+  配布のキャッシュだけで台本どおりの値が出るかを、キーなしで確かめるときに使う
+- `DAY1_NO_CACHE=1`: LLM の呼び出しでキャッシュを読まない(毎回 API を呼ぶ)。速さ・費用を公平に比べるとき(講20)。
+  結果はキャッシュに足す(すでにある値は書き換えない)
 """
 import hashlib
 import json
@@ -49,10 +55,23 @@ def _get(key):
     return json.loads(row[0]) if row else None
 
 
+class CacheMiss(RuntimeError):
+    """DAY1_CACHE_ONLY=1 のとき、キャッシュに無い呼び出しで上げる。"""
+
+
+def _cache_only():
+    return os.environ.get("DAY1_CACHE_ONLY") == "1"
+
+
+def _no_cache():
+    return os.environ.get("DAY1_NO_CACHE") == "1"
+
+
 def _put(key, value):
+    # 既にある値は書き換えない(DAY1_NO_CACHE=1 で呼び直しても、配布のキャッシュの値は残す)
     with _lock:
         con = _db()
-        con.execute("insert or replace into c values (?,?)", (key, json.dumps(value, ensure_ascii=False)))
+        con.execute("insert or ignore into c values (?,?)", (key, json.dumps(value, ensure_ascii=False)))
         con.commit()
         con.close()
 
@@ -82,10 +101,12 @@ def chat(messages, model="gpt-5.4-mini", tag="", json_schema=None, seed_key=""):
         params["response_format"] = {"type": "json_schema",
                                      "json_schema": {"name": "out", "schema": json_schema, "strict": True}}
     key = hashlib.sha256((json.dumps(params, ensure_ascii=False, sort_keys=True) + seed_key).encode()).hexdigest()
-    hit = _get(key)
+    hit = None if _no_cache() else _get(key)
     if hit:
         _log(model, tag, hit["in"], hit["out"], 0, True)
         return hit["text"]
+    if _cache_only():
+        raise CacheMiss(f"キャッシュに無い呼び出し: model={model} tag={tag}")
     t = time.time()
     for attempt in range(5):
         try:
@@ -119,6 +140,8 @@ def embed(texts, model="text-embedding-3-small", tag=""):
             todo.append((i, k))
         else:
             out[i] = v
+    if todo and _cache_only():
+        raise CacheMiss(f"キャッシュに無い埋め込み: model={model} tag={tag} {len(todo)}件")
     for s in range(0, len(todo), 128):
         batch = todo[s:s + 128]
         t0 = time.time()
@@ -130,12 +153,36 @@ def embed(texts, model="text-embedding-3-small", tag=""):
     return out
 
 
-def total_cost(tag_prefix=""):
+def total_cost(tag_prefix="", if_uncached=False):
+    """usage.jsonl の費用の合計と件数。
+
+    if_uncached=True なら、キャッシュに当たった呼び出しも「キャッシュが無かったら掛かった費用」で数える
+    (キャッシュに当たっても入力・出力のトークン数は記録している)。埋め込みはキャッシュに当たると
+    記録しないので、この値には入らない(LLM の呼び出しぶん)。
+    """
     usd, n = 0.0, 0
     if USAGE.exists():
         for line in open(USAGE):
             r = json.loads(line)
             if r["tag"].startswith(tag_prefix):
-                usd += r["usd"]
+                if if_uncached and r.get("cached"):
+                    pin, pout = PRICES.get(r["model"], (0, 0))
+                    usd += (r["in"] * pin + r["out"] * pout) / 1e6
+                else:
+                    usd += r["usd"]
                 n += 1
     return usd, n
+
+
+def cost_mark():
+    """費用を測り始める印。`cost_line(mark)` と組で使う。"""
+    return total_cost()[0], total_cost(if_uncached=True)[0]
+
+
+def cost_line(mark):
+    """mark からの費用を「費用 $実際(キャッシュが無かったら $X)」の1行にする。
+
+    キャッシュに当たると実際の費用は0になる。台本で読み上げる費用(初めて回したときの費用)は括弧の側。
+    """
+    usd, usd_nc = total_cost()[0] - mark[0], total_cost(if_uncached=True)[0] - mark[1]
+    return f"費用 ${usd:.3f}(キャッシュが無かったら ${usd_nc:.3f}、LLM の呼び出しぶん)"

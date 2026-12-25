@@ -56,7 +56,7 @@ def main():
     random.Random(0).shuffle(questions)
     questions = questions[:n]
 
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
     ok, fail = 0, 0
     for qa in questions:
         try:
@@ -68,13 +68,12 @@ def main():
         ok += 1
         r = score_answer(qa, text)
         qa["_correct"] = r["correct"]
-    usd = llm.total_cost()[0] - usd0
 
     if ok:
         correct = sum(1 for qa in questions if qa.get("_correct")) / ok
         print(f"回答できた {ok}/{len(questions)}  正答率 {correct:.3f}")
     print(f"入らなかった: {fail}/{len(questions)}")
-    print(f"費用 ${usd:.3f}")
+    print(llm.cost_line(mark))
 
 
 if __name__ == "__main__":

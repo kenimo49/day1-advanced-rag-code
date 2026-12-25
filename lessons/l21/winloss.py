@@ -67,10 +67,9 @@ def main():
     byid = {c["id"]: c for c in chunks}
 
     questions = sample(args.n_per_type)
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
     run1 = run_round(questions, driver, index, bm25, byid, seed_key="")
     run2 = run_round(questions, driver, index, bm25, byid, seed_key="run2")
-    usd = llm.total_cost()[0] - usd0
     driver.close()
 
     print("--- 1回目 ---")
@@ -88,7 +87,7 @@ def main():
     print(f"\n2回目で勝ち負けの分類が変わった質問: {len(flipped)}/{len(by_id1)}")
     for qid in flipped[:10]:
         print(f"  {qid}: {by_id1[qid]} → {by_id2[qid]}")
-    print(f"\n費用 ${usd:.3f}")
+    print("\n" + llm.cost_line(mark))
 
 
 if __name__ == "__main__":

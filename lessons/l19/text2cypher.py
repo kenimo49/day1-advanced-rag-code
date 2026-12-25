@@ -109,10 +109,9 @@ def main():
     if args.n:
         questions = questions[: args.n]
 
-    usd0, _ = llm.total_cost()
+    mark = llm.cost_mark()
     with ThreadPoolExecutor(6) as ex:
         rows = list(ex.map(lambda qa: run_one(qa, driver, index, bm25, texts_by_id, byid), questions))
-    usd = llm.total_cost()[0] - usd0
     driver.close()
 
     n = len(rows)
@@ -124,7 +123,7 @@ def main():
     for r in rows:
         status_count[r["cypher_status"]] = status_count.get(r["cypher_status"], 0) + 1
     print(f"Cypherの状態(n={n}): {status_count}")
-    print(f"費用 ${usd:.3f}")
+    print(llm.cost_line(mark))
 
 
 if __name__ == "__main__":
