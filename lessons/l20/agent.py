@@ -10,6 +10,7 @@
 import argparse
 import os
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -60,8 +61,11 @@ def main():
     mark = llm.cost_mark()
 
     def run(qa):
+        t0 = time.time()
         method = choose(qa["question"])
+        t_choose = time.time() - t0
         res, sec = use(method, qa, driver, index, bm25, byid)
+        sec += t_choose  # 道具を選ぶ呼び出しの時間も含める(ルール振り分けには無い分)
         r = score_answer(qa, res["answer"])
         return {"qtype": qa["qtype"], "method": method, "correct": r["correct"], "sec": sec}
 
