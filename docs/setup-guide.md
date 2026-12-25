@@ -112,6 +112,48 @@ docker compose -f setup/docker-compose.yml up -d
 - パスワードを変えた場合は、スクリプト実行前に `NEO4J_PASSWORD` 環境変数も合わせる
   (既定は `bolt://127.0.0.1:7687` / `neo4j` / `password`。`NEO4J_URI`・`NEO4J_USER` も変更可)
 
+## 9. 検索を MCP サーバーとして登録する(講23)
+
+`lessons/l23/mcp_server.py` は、社内文書の検索(search_docs)・グラフへの問い合わせ(query_graph)・
+グラフのスキーマ(graph_schema)の3つの道具を持つ MCP サーバー(stdio)です。先に手順8の Neo4j を起動し、
+`python3 lessons/l14/load.py --with-chunks` でグラフを入れておきます。search_docs は質問の埋め込みに
+OpenAI の API を使うので、API キーも渡します。
+
+Python は手順4の仮想環境のものを**絶対パス**で指定します(登録先のツールは、このリポジトリの
+仮想環境を有効にしてから起動されるとは限らないため)。
+
+### Claude Code
+
+```bash
+# リポジトリの直下で(パスは自分の環境に合わせる)
+claude mcp add fernlight -e OPENAI_API_KEY=$OPENAI_API_KEY -- \
+  "$PWD/.venv/bin/python" "$PWD/lessons/l23/mcp_server.py"
+claude mcp list   # fernlight が Connected になっていれば登録できている
+```
+
+Claude Code を起動し直し、「経費精算システムを使う手続きを全部教えて」のように聞くと、道具が呼ばれる様子が
+画面に出ます。外すときは `claude mcp remove fernlight`。
+
+### Claude Desktop
+
+設定ファイル(Mac: `~/Library/Application Support/Claude/claude_desktop_config.json`、
+Windows: `%APPDATA%\Claude\claude_desktop_config.json`)に次を足し、Claude Desktop を起動し直します。
+
+```json
+{
+  "mcpServers": {
+    "fernlight": {
+      "command": "/path/to/day1-advanced-rag-code/.venv/bin/python",
+      "args": ["/path/to/day1-advanced-rag-code/lessons/l23/mcp_server.py"],
+      "env": {"OPENAI_API_KEY": "sk-..."}
+    }
+  }
+}
+```
+
+- Neo4j のパスワードなどを変えた場合は、`env` に `NEO4J_URI`・`NEO4J_USER`・`NEO4J_PASSWORD` も足す
+- 設定ファイルに API キーを直接書くので、このファイルを人に渡したり、リポジトリに入れたりしない
+
 ## 費用について
 
 - 講座の範囲(l02〜l09)を一通り動かした場合の目安は本リポジトリのREADMEを参照
