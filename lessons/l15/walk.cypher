@@ -13,9 +13,10 @@
 
 MATCH (a)-[:USES_SYSTEM]->(sys:F_System)
 WHERE sys.name CONTAINS "精算くん" OR any(x IN sys.aliases WHERE x CONTAINS "精算くん")
-RETURN sys.name AS システム, labels(a)[1] AS 種類, a.name AS 名前, size(a.chunks) AS 本文の数
+RETURN sys.name AS システム, labels(a)[1] AS 種類, a.name AS 名前, a.chunks AS チャンクの番号
 ORDER BY 種類, 名前;
-// → 10件。障害報告書・メンテナンスのお知らせ・経費精算規程 第9条の chunks を開くと、
+// → 10件。チャンクの番号は、本文ではなく番号(["D69#s0"] など)。本文は
+//    `python3 lessons/l02/show_doc.py D69` のように文書の番号で開く。障害報告書・メンテナンスのお知らせ・経費精算規程 第9条を開くと、
 //    紙の経費精算書・遡って登録・立替え・6月16日・承認待ちの保持が書いてある
 
 // ---- 2. 2か所: Q1162「今年9月28日に日本を出て、10月2日に戻った海外出張です。ホテルの上限は減額後の金額になりますか?」 ----
@@ -25,7 +26,7 @@ ORDER BY 種類, 名前;
 // (a) 別表第2 を上書きしているものを、一歩先で見る
 MATCH (t:F_Table)<-[r:OVERRIDES]-(x)
 WHERE t.name = "旅費規程 別表第2"
-RETURN x.name AS 上書きするもの, t.name AS 対象の表, r.valid_from AS いつから;
+RETURN x.name AS 上書きするもの, t.name AS 対象の表, r.valid_from AS いつから, x.chunks AS チャンクの番号;
 // → 旅費規程 附則第3項・経営会議議事録2025年9月・海外出張の宿泊料の特例について(お知らせ)の3件。
 //    どれも 2025-10-01 から
 
@@ -52,7 +53,7 @@ RETURN f.value AS 対象, f.valid_from AS 有効開始, f.source AS 出どころ
 
 // (b) 日付の条件を外して、いつからの値かを見る
 MATCH (f:F_Fact {subject: "子の看護休暇の対象となる子の年齢"})-[:ABOUT]->(a)
-RETURN f.value AS 対象, f.valid_from AS 有効開始, a.name AS 条, a.chunks AS 本文;
+RETURN f.value AS 対象, f.valid_from AS 有効開始, a.name AS 条, a.chunks AS チャンクの番号;
 // → 「小学3年生修了まで」(2025-04-01〜、育児・介護休業規程 第6条)。基準日の3月15日はこれより前。
 //    施行前の条件(小学校就学前まで)は値になっておらず、規程の附則第2項の本文にだけある。
 //    グラフで「その日には現行版がまだ効いていない」ことまでは分かり、旧版の中身は本文で読む(16:00〜の話)
