@@ -1,6 +1,7 @@
 """LLMが書いたCypherを安全に実行する部分(講19)。書き込み・管理系の句を含むものは実行しない
 (読み取り専用セッションと二重で止める)。
 """
+import json
 import re
 
 WRITE = re.compile(r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD\s+CSV|CALL\s+dbms|CALL\s+apoc)\b", re.I)
@@ -34,6 +35,9 @@ MATCH (f:F_Fact {subject: '日当/国内/1級'}) WHERE f.valid_from <= '2025-03-
 RETURN f.value, f.unit, f.source"""
 
 
+ORDER = re.compile(r"\bORDER\s+BY\b", re.I)
+
+
 def run(driver, cy, timeout=10, limit=30):
     """読み取り専用で実行する。戻り値: (行のリスト or None, 状態文字列)。"""
     if WRITE.search(cy):
@@ -41,7 +45,12 @@ def run(driver, cy, timeout=10, limit=30):
     try:
         # notifications_min_severity="OFF": 非推奨の書き方などの警告を画面に出さない(結果は変わらない)
         with driver.session(default_access_mode="READ", notifications_min_severity="OFF") as s:
-            rows = [r.data() for r in s.run(cy, timeout=timeout)][:limit]
+            rows = [r.data() for r in s.run(cy, timeout=timeout)]
+        if not ORDER.search(cy):
+            # ORDER BY の無い問い合わせは、行の並びが Neo4j の中の置き方で変わる(入れ直すと変わる)。
+            # 上から limit 行を回答に渡すので、並びが変わると渡す中身もキャッシュのキーも変わる。中身で並べてそろえる
+            rows.sort(key=lambda r: json.dumps(r, ensure_ascii=False, sort_keys=True, default=str))
+        rows = rows[:limit]
         return rows, "ok" if rows else "empty"
     except Exception as e:
         return None, f"error:{type(e).__name__}"

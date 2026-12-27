@@ -44,9 +44,9 @@ def classify(row):
     if row["a"] and row["b"]:
         return "両方正解"
     if row["a"] and not row["b"]:
-        return "ベクトルのみ勝ち"
+        return "hybridだけが正解"
     if row["b"] and not row["a"]:
-        return "グラフ併用が勝ち"
+        return "グラフ併用だけが正解"
     return "両方不正解"
 
 

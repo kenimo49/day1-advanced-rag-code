@@ -30,5 +30,8 @@ neo4j>=5
 # 講17・18(course/graphrag.py)・講24・25(course/codegraph.py)に必須
 networkx>=3.4
 
+# 講10(改称の行を見る)・講16(lessons/l16/show_parquet.py)に必須
+pandas>=2.2
+
 # 講23(MCP サーバー)に必須
 mcp>=1.28
