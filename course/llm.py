@@ -76,11 +76,11 @@ def _put(key, value):
         con.close()
 
 
-def _log(model, tag, tin, tout, sec, cached):
+def _log(model, tag, tin, tout, sec, cached, **extra):
     pin, pout = PRICES.get(model, (0, 0))
     cost = 0.0 if cached else (tin * pin + tout * pout) / 1e6
     rec = {"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "model": model, "tag": tag,
-           "in": tin, "out": tout, "sec": round(sec, 2), "usd": round(cost, 6), "cached": cached}
+           "in": tin, "out": tout, "sec": round(sec, 2), "usd": round(cost, 6), "cached": cached, **extra}
     USAGE.parent.mkdir(parents=True, exist_ok=True)
     with _lock, open(USAGE, "a") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
@@ -140,6 +140,11 @@ def embed(texts, model="text-embedding-3-small", tag=""):
             todo.append((i, k))
         else:
             out[i] = v
+    hits = len(texts) - len(todo)
+    if hits:
+        # キャッシュには埋め込みの値しか無く、トークン数は分からない。何件当たったかだけ残す
+        # (usage.jsonl に埋め込みの行が無いと、呼んだかどうかが受講者に見えないため)
+        _log(model, tag, 0, 0, 0, True, items=hits)
     if todo and _cache_only():
         raise CacheMiss(f"キャッシュに無い埋め込み: model={model} tag={tag} {len(todo)}件")
     for s in range(0, len(todo), 128):
@@ -149,7 +154,7 @@ def embed(texts, model="text-embedding-3-small", tag=""):
         for (i, k), d in zip(batch, r.data):
             out[i] = d.embedding
             _put("e:" + k, d.embedding)
-        _log(model, tag, r.usage.prompt_tokens, 0, time.time() - t0, False)
+        _log(model, tag, r.usage.prompt_tokens, 0, time.time() - t0, False, items=len(batch))
     return out
 
 
@@ -158,7 +163,7 @@ def total_cost(tag_prefix="", if_uncached=False):
 
     if_uncached=True なら、キャッシュに当たった呼び出しも「キャッシュが無かったら掛かった費用」で数える
     (キャッシュに当たっても入力・出力のトークン数は記録している)。埋め込みはキャッシュに当たると
-    記録しないので、この値には入らない(LLM の呼び出しぶん)。
+    トークン数を記録しない(件数 items だけ)ので、この値には入らない(LLM の呼び出しぶん)。
     """
     usd, n = 0.0, 0
     if USAGE.exists():
