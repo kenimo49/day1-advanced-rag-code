@@ -4,7 +4,9 @@
 # Browser: http://localhost:7474 (ユーザー名 neo4j / 下のNEO4J_AUTHのパスワード)
 services:
   neo4j:
-    image: neo4j:5-community
+    # 版を固定する: 版が変わると、同じ値が並ぶ所の行の順番が変わり、配布のキャッシュに当たらなくなることがある
+    # (cache-2026-12-28 はこの版で作って確かめた)
+    image: neo4j:5.26.30-community
     ports:
       - "7474:7474"
       - "7687:7687"
