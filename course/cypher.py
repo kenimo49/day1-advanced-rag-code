@@ -36,17 +36,24 @@ RETURN f.value, f.unit, f.source"""
 
 
 ORDER = re.compile(r"\bORDER\s+BY\b", re.I)
+LIMIT = re.compile(r"\s+LIMIT\s+(\d+)\s*;?\s*$", re.I)
 
 
 def run(driver, cy, timeout=10, limit=30):
     """読み取り専用で実行する。戻り値: (行のリスト or None, 状態文字列)。"""
     if WRITE.search(cy):
         return None, "blocked"
+    ordered = bool(ORDER.search(cy))
+    tail = None if ordered else LIMIT.search(cy)
+    if tail:
+        # ORDER BY の無い末尾の LIMIT は、Neo4j の中の置き方で「どの行が残るか」が変わる。
+        # 外して全部受け取り、下で中身で並べてから同じ件数だけ取る
+        cy, limit = cy[:tail.start()], min(limit, int(tail.group(1)))
     try:
         # notifications_min_severity="OFF": 非推奨の書き方などの警告を画面に出さない(結果は変わらない)
         with driver.session(default_access_mode="READ", notifications_min_severity="OFF") as s:
             rows = [r.data() for r in s.run(cy, timeout=timeout)]
-        if not ORDER.search(cy):
+        if not ordered:
             # ORDER BY の無い問い合わせは、行の並びが Neo4j の中の置き方で変わる(入れ直すと変わる)。
             # 上から limit 行を回答に渡すので、並びが変わると渡す中身もキャッシュのキーも変わる。中身で並べてそろえる
             rows.sort(key=lambda r: json.dumps(r, ensure_ascii=False, sort_keys=True, default=str))
